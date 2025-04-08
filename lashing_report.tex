@@ -1,0 +1,82 @@
+\documentclass[12pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{geometry}
+\usepackage{float}
+\usepackage{siunitx}
+
+\geometry{a4paper, margin=1in}
+\title{Lashing Calculation Report}
+\author{Lashing Calculator}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Input Parameters}
+
+\subsection{Load Specifications}
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Length (X) & \SI{1.0}{m} \\
+Width (Y) & \SI{1.0}{m} \\
+Height (Z) & \SI{1.0}{m} \\
+Mass & \SI{160.0}{tonnes} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Environmental Conditions}
+\begin{table}[H]
+\centering
+\begin{tabular}{ll}
+\toprule
+Parameter & Value \\
+\midrule
+Slope & \SI{1.0}{\degree} \\
+Wind Force & Beaufort 6 \\
+Friction Coefficient & 0.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Lashing Configurations}
+\begin{table}[H]
+\centering
+\begin{tabular}{cccccc}
+\toprule
+Lashing & $\alpha$ & $\beta$ & Breaking Strength & Side \\
+\midrule
+1 & \SI{0.0}{\degree} & \SI{0.0}{\degree} & \SI{7.0}{Tonnes} & F \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Calculation Results}
+
+\subsection{Transverse Sliding Analysis}
+\begin{verbatim}
+No transverse sliding occurs.
+
+\end{verbatim}
+
+\subsection{Longitudinal Sliding Analysis}
+\begin{verbatim}
+No longtidunal sliding occurs.
+
+\end{verbatim}
+
+\section{Lashing Configuration Diagram}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{pics/lashingPic.png}
+\caption{Lashing Configuration}
+\end{figure}
+
+\end{document}

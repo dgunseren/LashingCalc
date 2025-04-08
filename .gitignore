@@ -1,0 +1,6 @@
+ pics/
+ venv/
+ __pycache__
+ *log
+ *aux
+ *pdf
