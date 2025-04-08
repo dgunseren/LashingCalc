@@ -514,7 +514,7 @@ class MainWindow(QMainWindow):
         # Left column
         left_column = QVBoxLayout()
         self.add_input_field(left_column, "Slope (degrees):", "slope")
-        self.add_input_field(left_column, "Friction Coefficient:", "friction_coeff")
+        self.add_input_field(left_column, "Friction Coefficient:", "friction_coeff", is_combo=True)
         left_column.addStretch()
         
         # Right column
@@ -586,6 +586,14 @@ class MainWindow(QMainWindow):
             field = QComboBox()
             if field_name == "wind_force":
                 field.addItems([str(i) for i in range(13)])  # Beaufort scale 0-12
+            elif field_name == "friction_coeff":
+                # Common friction coefficients for different materials
+                field.addItems([
+                    "0.4 (Timber – timber, wet or dry)",
+                    "0.3 (Steel – timber or steel – rubber)",
+                    "0.1 (Steel – steel, dry)",
+                    "0.0 (Steel – steel, wet)"
+                ])
         else:
             field = QLineEdit()
             if field_name in ["dimx", "dimy", "dimz", "mass", "slope"]:
@@ -613,7 +621,9 @@ class MainWindow(QMainWindow):
             # Get environmental parameters
             slope = float(self.slope.text())
             wind_force = int(self.wind_force.currentText())
-            friction_coeff = float(self.friction_coeff.text())
+            # Extract friction coefficient from the selected text
+            friction_text = self.friction_coeff.currentText()
+            friction_coeff = float(friction_text.split()[0])  # Get the first number from the text
             self.load.fcofl = friction_coeff
             self.load.slope = slope
             
@@ -733,7 +743,7 @@ class MainWindow(QMainWindow):
         
         # Generate random environmental conditions
         self.slope.setText(f"{random.uniform(0, 15):.2f}")
-        self.friction_coeff.setText(f"{random.uniform(0.1, 0.5):.2f}")
+        self.friction_coeff.setCurrentText(f"{random.uniform(0.1, 0.5):.2f}")
         self.wind_force.setCurrentIndex(random.randint(0, 12))
         
         # Generate random lashing configurations
