@@ -41,9 +41,9 @@ def convertForceToSpherical(lashing):
             sphericalAlpha = lashing.alpha + 90
             sphericalBeta = 180+ lashing.beta
 
-    [Fx,Fy,Fz] = [np.cos(np.deg2rad(sphericalBeta))*np.sin(np.deg2rad(sphericalAlpha))*lashing.BreakingStrength,
-                np.sin(np.deg2rad(sphericalAlpha))*np.sin(np.deg2rad(sphericalBeta))*lashing.BreakingStrength,
-                lashing.BreakingStrength*np.sin(np.deg2rad(sphericalAlpha))]
+    [Fx,Fy,Fz] = [np.cos(np.deg2rad(sphericalBeta))*np.sin(np.deg2rad(sphericalAlpha))*lashing.BreakingStrength*9.81,
+                np.sin(np.deg2rad(sphericalAlpha))*np.sin(np.deg2rad(sphericalBeta))*lashing.BreakingStrength*9.81,
+                lashing.BreakingStrength*np.sin(np.deg2rad(sphericalAlpha))*9.81]
     lashing.LashingForceForMoments = np.array([Fx,Fy,Fz])    
 
 
@@ -65,7 +65,7 @@ def checktipping(load, lashings):
         moment_matrix = np.cross(_.LoadPosition,_.LashingForceForMoments)
         s=s+moment_matrix
 
-    if sum(moment_matrix**2) > sum(load_moment**2):
+    if sum(s**2) > sum(load_moment**2):
         print('No tipping')
     else:
         print('Tipping Occurs')    

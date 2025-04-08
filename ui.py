@@ -2,7 +2,7 @@ import sys
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                            QPushButton, QLabel, QLineEdit, QComboBox, QHBoxLayout,
                            QGroupBox, QScrollArea, QFrame, QMenuBar, QMenu, QStackedWidget,
-                           QMessageBox)
+                           QMessageBox, QTextEdit)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QDoubleValidator, QIntValidator, QPixmap, QAction
 import numpy as np
@@ -197,6 +197,13 @@ class SecondPage(QWidget):
         tipping_btn.setMinimumHeight(50)
         self.content_layout.addWidget(tipping_btn)
         
+        # Add results text area
+        self.results_text = QTextEdit()
+        self.results_text.setReadOnly(True)
+        self.results_text.setFont(QFont('Arial', 12))
+        self.results_text.setMinimumHeight(100)
+        self.content_layout.addWidget(self.results_text)
+        
         # Add some spacing
         self.content_layout.addStretch()
         
@@ -293,7 +300,9 @@ class SecondPage(QWidget):
                     alpha = float(widget.alpha.text())
                     beta = float(widget.beta.text())
                     breaking_strength = float(widget.breaking_strength.text())
-                    friction_coeff = float(self.main_window.friction_coeff.text())
+                    # Extract friction coefficient from the selected text
+                    friction_text = self.main_window.friction_coeff.currentText()
+                    friction_coeff = float(friction_text.split()[0])  # Get the first number from the text
                     side = widget.side.currentText()[0]  # Get first letter (F, R, L, A)
                     
                     # Create Lashing object
@@ -313,8 +322,20 @@ class SecondPage(QWidget):
         for lashing in lashings:
             sphericalCoords.convertForceToSpherical(lashing)
         
-        # Call checkTipping function with the existing load object
-        sphericalCoords.checktipping(self.main_window.load, lashings)
+        # Create a string to capture the output
+        import io
+        from contextlib import redirect_stdout
+        f = io.StringIO()
+        
+        # Call checkTipping function and capture its output
+        with redirect_stdout(f):
+            sphericalCoords.checktipping(self.main_window.load, lashings)
+        
+        # Get the captured output
+        result = f.getvalue()
+        
+        # Display results in the text area
+        self.results_text.setText(result)
 
     def test_mode(self):
         # Generate random positions for each lashing
