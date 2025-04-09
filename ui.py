@@ -663,7 +663,7 @@ class MainWindow(QMainWindow):
         # Left column for additional inputs
         additional_left = QVBoxLayout()
         self.add_input_field(additional_left, "Turning Radius (m):", "turning_radius")
-        self.add_input_field(additional_left, "Velocity (m/s):", "velocity")
+        self.add_input_field(additional_left, "Velocity (km/h):", "velocity")
         additional_left.addStretch()
         
         # Right column for additional inputs
@@ -694,6 +694,7 @@ class MainWindow(QMainWindow):
                 ff.Forces.forceDict['Accel'] = float(self.acceleration.text()) * 9.81  # Convert to m/s²
                 # Calculate cornering acceleration from velocity and turning radius
                 velocity = float(self.velocity.text())
+                velocity = velocity*0.277
                 turning_radius = float(self.turning_radius.text())
                 if turning_radius > 0:  # Avoid division by zero
                     ff.Forces.forceDict['Cornering'] = (velocity ** 2) / turning_radius
