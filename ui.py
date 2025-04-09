@@ -54,7 +54,7 @@ class LashingInput(QFrame):
         if is_combo:
             field = QComboBox()
             if field_name == "side":
-                field.addItems(["Front (F)", "Rear (R)", "Left (L)", "Aft (A)"])
+                field.addItems(["Front (F)", "Right (R)", "Left (L)", "Aft (A)"])
             elif field_name == "direction":
                 field.addItems(["R", "L"])
                 field.currentTextChanged.connect(self.update_leaning_toward)
@@ -81,6 +81,7 @@ class LashingPositionInput(QFrame):
         self.setFrameStyle(QFrame.Shape.Box | QFrame.Shadow.Raised)
         self.setLineWidth(2)
         self.lashing_input = lashing_input  # Store reference to the lashing input
+        self.lashing_number = lashing_number  # Store the lashing number
         
         layout = QHBoxLayout()
         
@@ -126,7 +127,22 @@ class LashingPositionInput(QFrame):
             x = float(self.x.text()) if self.x.text() else 0
             y = float(self.y.text()) if self.y.text() else 0
             z = float(self.z.text()) if self.z.text() else 0
+            
+            # Update the lashing input's loadPosition
             self.lashing_input.loadPosition = [x, y, z]
+            
+            # Get the SecondPage instance through the widget hierarchy
+            current = self
+            while current and not isinstance(current, SecondPage):
+                current = current.parent()
+            
+            if current and hasattr(current, 'position_values'):
+                # Store the values in the position_values dictionary
+                current.position_values[self.lashing_number] = {
+                    'x': self.x.text() if self.x.text() else "0",
+                    'y': self.y.text() if self.y.text() else "0",
+                    'z': self.z.text() if self.z.text() else "0"
+                }
         except ValueError:
             pass
 
@@ -134,6 +150,7 @@ class SecondPage(QWidget):
     def __init__(self, main_window):
         super().__init__()
         self.main_window = main_window  # Store reference to main window
+        self.position_values = {}  # Dictionary to store position values
         layout = QHBoxLayout()  # Changed to horizontal layout like calculator page
         
         # Left side - Input sections
@@ -176,13 +193,6 @@ class SecondPage(QWidget):
         group.setLayout(group_layout)
         self.content_layout.addWidget(group)
         
-        # Add save button
-        save_btn = QPushButton("Save Positions")
-        save_btn.setFont(QFont('Arial', 14))
-        save_btn.clicked.connect(self.save_positions)
-        save_btn.setMinimumHeight(50)
-        self.content_layout.addWidget(save_btn)
-        
         # Add test mode button
         test_btn = QPushButton("Test Mode (Random Positions)")
         test_btn.setFont(QFont('Arial', 14))
@@ -211,18 +221,34 @@ class SecondPage(QWidget):
         right_widget = QWidget()
         right_layout = QVBoxLayout(right_widget)
         
-        # Image label
+        # First image label (lashingPic.png)
         self.image_label = QLabel()
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image_label.setMinimumSize(350, 350)
         self.image_label.setStyleSheet("border: 1px solid black;")
         right_layout.addWidget(self.image_label)
         
-        # Add image description
+        # Add first image description
         image_desc = QLabel("Lashing Configuration Diagram")
         image_desc.setFont(QFont('Arial', 14))
         image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         right_layout.addWidget(image_desc)
+        
+        # Add spacing between images
+        right_layout.addSpacing(20)
+        
+        # Second image label (dirs.png)
+        self.dirs_image_label = QLabel()
+        self.dirs_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.dirs_image_label.setMinimumSize(350, 350)
+        self.dirs_image_label.setStyleSheet("border: 1px solid black;")
+        right_layout.addWidget(self.dirs_image_label)
+        
+        # Add second image description
+        dirs_image_desc = QLabel("Direction Reference Diagram")
+        dirs_image_desc.setFont(QFont('Arial', 14))
+        dirs_image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        right_layout.addWidget(dirs_image_desc)
         
         # Add stretch to push content to top
         right_layout.addStretch()
@@ -236,8 +262,9 @@ class SecondPage(QWidget):
         # Create position inputs for existing lashings
         self.update_lashing_positions()
         
-        # Load the same image as calculator page
+        # Load both images
         self.load_image("pics/lashingPic.png")
+        self.load_dirs_image("pics/dirs.png")
     
     def load_image(self, image_path):
         try:
@@ -254,6 +281,21 @@ class SecondPage(QWidget):
         except Exception as e:
             self.image_label.setText(f"Error loading image: {str(e)}")
     
+    def load_dirs_image(self, image_path):
+        try:
+            pixmap = QPixmap(image_path)
+            if not pixmap.isNull():
+                scaled_pixmap = pixmap.scaled(
+                    350, 350,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                )
+                self.dirs_image_label.setPixmap(scaled_pixmap)
+            else:
+                self.dirs_image_label.setText("Image not found")
+        except Exception as e:
+            self.dirs_image_label.setText(f"Error loading image: {str(e)}")
+    
     def update_lashing_positions(self):
         # Clear existing position inputs
         for i in reversed(range(self.position_layout.count())):
@@ -268,27 +310,18 @@ class SecondPage(QWidget):
             if isinstance(widget, LashingInput):
                 lashing_count += 1
                 position_input = LashingPositionInput(lashing_count, widget)
+                
+                # Restore saved position values if they exist
+                if lashing_count in self.position_values:
+                    saved_values = self.position_values[lashing_count]
+                    position_input.x.setText(saved_values['x'])
+                    position_input.y.setText(saved_values['y'])
+                    position_input.z.setText(saved_values['z'])
+                
                 self.position_layout.addWidget(position_input)
         
         # Add stretch at the end
         self.position_layout.addStretch()
-    
-    def save_positions(self):
-        positions = []
-        for i in range(self.position_layout.count()):
-            widget = self.position_layout.itemAt(i).widget()
-            if isinstance(widget, LashingPositionInput):
-                try:
-                    x = float(widget.x.text()) if widget.x.text() else 0
-                    y = float(widget.y.text()) if widget.y.text() else 0
-                    z = float(widget.z.text()) if widget.z.text() else 0
-                    widget.lashing_input.loadPosition = [x, y, z]
-                    positions.append((x, y, z))
-                except ValueError:
-                    positions.append((0, 0, 0))
-        
-        # Here you can save the positions to a file or use them in calculations
-        print("Saved positions:", positions)
     
     def perform_tipping_analysis(self):
         # Get the lashings list from the main window
@@ -363,6 +396,53 @@ class SecondPage(QWidget):
         msg.setIcon(QMessageBox.Icon.Information)
         msg.exec()
 
+    def save_to_pdf(self):
+        try:
+            # Get the lashings list from the main window
+            lashings_data = []  # Store raw lashing data for LaTeX report
+            for i in range(self.main_window.lashing_layout.count()):
+                widget = self.main_window.lashing_layout.itemAt(i).widget()
+                if isinstance(widget, LashingInput):
+                    try:
+                        # Store raw lashing data
+                        lashings_data.append({
+                            'alpha': float(widget.alpha.text()),
+                            'beta': float(widget.beta.text()),
+                            'breaking_strength': float(widget.breaking_strength.text()),
+                            'side': widget.side.currentText()[0],  # Get first letter (F, R, L, A)
+                            'position': widget.loadPosition
+                        })
+                    except ValueError:
+                        print('Value error')
+            
+            # Generate LaTeX report with existing data
+            latex_report.generate_latex_report(
+                self.main_window.load.dimx,
+                self.main_window.load.dimy,
+                self.main_window.load.dimz,
+                self.main_window.load.mass,
+                self.main_window.load.slope,
+                int(self.main_window.wind_force.currentText()),
+                self.main_window.load.fcofl,
+                lashings_data,
+                self.results_text.toPlainText()  # Use the existing results from the text area
+            )
+            
+            # Show success message
+            msg = QMessageBox()
+            msg.setWindowTitle("Success")
+            msg.setText("Report has been generated as 'lashing_report.tex'")
+            msg.setIcon(QMessageBox.Icon.Information)
+            msg.exec()
+            
+        except Exception as e:
+            # Show error message
+            msg = QMessageBox()
+            msg.setWindowTitle("Error")
+            msg.setText(f"Error generating report: {str(e)}")
+            msg.setIcon(QMessageBox.Icon.Critical)
+            msg.exec()
+
 class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
@@ -389,8 +469,9 @@ class MainWindow(QMainWindow):
         # Create menu bar
         self.create_menu_bar()
         
-        # Load initial image
+        # Load both images
         self.load_image("pics/lashingPic.png")
+        self.load_dirs_image("pics/dirs.png")
     
     def create_menu_bar(self):
         menubar = self.menuBar()
@@ -474,18 +555,34 @@ class MainWindow(QMainWindow):
         right_widget = QWidget()
         right_layout = QVBoxLayout(right_widget)
         
-        # Image label
+        # First image label (lashingPic.png)
         self.image_label = QLabel()
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image_label.setMinimumSize(350, 350)
         self.image_label.setStyleSheet("border: 1px solid black;")
         right_layout.addWidget(self.image_label)
         
-        # Add image description
+        # Add first image description
         image_desc = QLabel("Lashing Configuration Diagram")
         image_desc.setFont(QFont('Arial', 14))
         image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         right_layout.addWidget(image_desc)
+        
+        # Add spacing between images
+        right_layout.addSpacing(20)
+        
+        # Second image label (dirs.png)
+        self.dirs_image_label = QLabel()
+        self.dirs_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.dirs_image_label.setMinimumSize(350, 350)
+        self.dirs_image_label.setStyleSheet("border: 1px solid black;")
+        right_layout.addWidget(self.dirs_image_label)
+        
+        # Add second image description
+        dirs_image_desc = QLabel("Direction Reference Diagram")
+        dirs_image_desc.setFont(QFont('Arial', 14))
+        dirs_image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        right_layout.addWidget(dirs_image_desc)
         
         # Add stretch to push content to top
         right_layout.addStretch()
@@ -507,13 +604,13 @@ class MainWindow(QMainWindow):
         
         # Left column
         left_column = QVBoxLayout()
-        self.add_input_field(left_column, "Length (m):", "dimx")
-        self.add_input_field(left_column, "Width (m):", "dimy")
+        self.add_input_field(left_column, "Length (m- x direction):", "dimx")
+        self.add_input_field(left_column, "Width (m- y direction):", "dimy")
         left_column.addStretch()
         
         # Right column
         right_column = QVBoxLayout()
-        self.add_input_field(right_column, "Height (m):", "dimz")
+        self.add_input_field(right_column, "Height (m- z direction):", "dimz")
         self.add_input_field(right_column, "Mass (tonnes):", "mass")
         right_column.addStretch()
         
@@ -612,6 +709,7 @@ class MainWindow(QMainWindow):
                 field.addItems([
                     "0.4 (Timber – timber, wet or dry)",
                     "0.3 (Steel – timber or steel – rubber)",
+                    "0.2 (Steel – wood)",
                     "0.1 (Steel – steel, dry)",
                     "0.0 (Steel – steel, wet)"
                 ])
@@ -754,6 +852,21 @@ class MainWindow(QMainWindow):
                 self.image_label.setText("Image not found")
         except Exception as e:
             self.image_label.setText(f"Error loading image: {str(e)}")
+    
+    def load_dirs_image(self, image_path):
+        try:
+            pixmap = QPixmap(image_path)
+            if not pixmap.isNull():
+                scaled_pixmap = pixmap.scaled(
+                    350, 350,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                )
+                self.dirs_image_label.setPixmap(scaled_pixmap)
+            else:
+                self.dirs_image_label.setText("Image not found")
+        except Exception as e:
+            self.dirs_image_label.setText(f"Error loading image: {str(e)}")
 
     def test_mode(self):
         # Generate random load dimensions and mass
@@ -788,7 +901,7 @@ class MainWindow(QMainWindow):
             lashing_input.breaking_strength.setText(f"{random.uniform(5, 20):.2f}")
             
             # Random side and direction
-            sides = ["Front (F)", "Rear (R)", "Left (L)", "Aft (A)"]
+            sides = ["Front (F)", "Right (R)", "Left (L)", "Aft (A)"]
             lashing_input.side.setCurrentText(random.choice(sides))
             lashing_input.direction.setCurrentText(random.choice(["R", "L"]))
             
