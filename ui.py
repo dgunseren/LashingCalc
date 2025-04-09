@@ -2,7 +2,7 @@ import sys
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                            QPushButton, QLabel, QLineEdit, QComboBox, QHBoxLayout,
                            QGroupBox, QScrollArea, QFrame, QMenuBar, QMenu, QStackedWidget,
-                           QMessageBox, QTextEdit)
+                           QMessageBox, QTextEdit, QRadioButton)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QDoubleValidator, QIntValidator, QPixmap, QAction
 import numpy as np
@@ -643,8 +643,72 @@ class MainWindow(QMainWindow):
         env_layout.addLayout(left_column)
         env_layout.addLayout(right_column)
         group_layout.addWidget(env_grid)
+        
+        # Add radio button for additional inputs
+        self.show_additional_inputs = QRadioButton("Show Additional Inputs")
+        self.show_additional_inputs.setFont(QFont('Arial', 12))
+        self.show_additional_inputs.toggled.connect(self.toggle_additional_inputs)
+        group_layout.addWidget(self.show_additional_inputs)
+        
+        # Create hidden section for additional inputs
+        self.additional_inputs_group = QGroupBox("Additional Inputs")
+        self.additional_inputs_group.setFont(QFont('Arial', 12))
+        self.additional_inputs_group.setVisible(False)
+        additional_layout = QVBoxLayout()
+        
+        # Create grid for additional inputs
+        additional_grid = QWidget()
+        additional_grid_layout = QHBoxLayout(additional_grid)
+        
+        # Left column for additional inputs
+        additional_left = QVBoxLayout()
+        self.add_input_field(additional_left, "Turning Radius (m):", "turning_radius")
+        self.add_input_field(additional_left, "Velocity (m/s):", "velocity")
+        additional_left.addStretch()
+        
+        # Right column for additional inputs
+        additional_right = QVBoxLayout()
+        self.add_input_field(additional_right, "Brake Acceleration (m/s²):", "brake_acceleration")
+        self.add_input_field(additional_right, "Acceleration (m/s²):", "acceleration")
+        additional_right.addStretch()
+        
+        additional_grid_layout.addLayout(additional_left)
+        additional_grid_layout.addLayout(additional_right)
+        additional_layout.addWidget(additional_grid)
+        self.additional_inputs_group.setLayout(additional_layout)
+        group_layout.addWidget(self.additional_inputs_group)
+        
         group.setLayout(group_layout)
         layout.addWidget(group)
+        
+        # Store original forcedict values
+        self.original_forcedict = ff.Forces.forceDict.copy()
+    
+    def toggle_additional_inputs(self, checked):
+        self.additional_inputs_group.setVisible(checked)
+        if checked:
+            # When showing additional inputs, update existing forcedict values
+            try:
+                # Update existing keys in forcedict with new values
+                ff.Forces.forceDict['breakAccel'] = float(self.brake_acceleration.text()) * 9.81  # Convert to m/s²
+                ff.Forces.forceDict['Accel'] = float(self.acceleration.text()) * 9.81  # Convert to m/s²
+                # Calculate cornering acceleration from velocity and turning radius
+                velocity = float(self.velocity.text())
+                turning_radius = float(self.turning_radius.text())
+                if turning_radius > 0:  # Avoid division by zero
+                    ff.Forces.forceDict['Cornering'] = (velocity ** 2) / turning_radius
+                else:
+                    ff.Forces.forceDict['Cornering'] = 0.0
+            except ValueError:
+                # If any values are invalid, use default values
+                ff.Forces.forceDict['breakAccel'] = 0.8 * 9.81  # Default 0.8g
+                ff.Forces.forceDict['Accel'] = 0.5 * 9.81  # Default 0.5g
+                ff.Forces.forceDict['Cornering'] = 0.5 * 9.81  # Default 0.5g
+        else:
+            # When hiding additional inputs, restore original values
+            ff.Forces.forceDict['breakAccel'] = 0.8 * 9.81  # Original 0.8g
+            ff.Forces.forceDict['Accel'] = 0.5 * 9.81  # Original 0.5g
+            ff.Forces.forceDict['Cornering'] = 0.5 * 9.81  # Original 0.5g
     
     def create_lashing_section(self, layout):
         group = QGroupBox("Lashing Configuration")
@@ -747,6 +811,28 @@ class MainWindow(QMainWindow):
             friction_coeff = float(friction_text.split()[0])  # Get the first number from the text
             self.load.fcofl = friction_coeff
             self.load.slope = slope
+            
+            # Get additional parameters if they are visible and have values
+            if self.show_additional_inputs.isChecked():
+                try:
+                    # Update existing keys in forcedict with new values
+                    ff.Forces.forceDict['breakAccel'] = float(self.brake_acceleration.text()) * 9.81  # Convert to m/s²
+                    ff.Forces.forceDict['Accel'] = float(self.acceleration.text()) * 9.81  # Convert to m/s²
+                    # Calculate cornering acceleration from velocity and turning radius
+                    velocity = float(self.velocity.text())
+                    turning_radius = float(self.turning_radius.text())
+                    if turning_radius > 0:  # Avoid division by zero
+                        ff.Forces.forceDict['Cornering'] = (velocity ** 2) / turning_radius
+                    else:
+                        ff.Forces.forceDict['Cornering'] = 0.0
+                except ValueError:
+                    # If any values are invalid, use default values
+                    ff.Forces.forceDict['breakAccel'] = 0.8 * 9.81  # Default 0.8g
+                    ff.Forces.forceDict['Accel'] = 0.5 * 9.81  # Default 0.5g
+                    ff.Forces.forceDict['Cornering'] = 0.5 * 9.81  # Default 0.5g
+            else:
+                # Reset to default values if additional inputs are hidden
+                ff.Forces.forceDict.update(self.original_forcedict)
             
             # Create Wind and Forces objects
             wind = ff.Wind(self.load, wind_force)
