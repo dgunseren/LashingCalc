@@ -36,6 +36,8 @@ def transverseSliding(load,lashings,forces):
 
 
 def longtidunalSliding(load,lashings,forces):
+    longtidunalSlidingTest(load,lashings,forces)
+    '''
     coef = forces.xyDict['coefFront']/forces.xyDict['coefBack']
 
     yForces = forces.xyDict['totalY']
@@ -65,8 +67,55 @@ def longtidunalSliding(load,lashings,forces):
                     print('You need %d more lashing on back' % max(requiredLashing,requiredLashing*coef))
 
                 flag = 0
+                '''
 
     
+def longtidunalSlidingTest(load,lashings,forces):
+    AftLashingMustWithStand = forces.xyDict['totalplusY']
+    FrontLashingMustWithStand = forces.xyDict['totalminusY']
+
+    totalLashingFYPlus = 0
+    totalLashingFYMinus = 0
+    numberOflashingsAft = 0
+    numberOflashingsFront = 0
+
+    for _ in lashings:
+        if _.RelativeSide == 'F':
+            totalLashingFYMinus = totalLashingFYMinus+ abs(_.fy)
+    for _ in lashings:
+        if _.RelativeSide == 'A':
+            totalLashingFYPlus = totalLashingFYPlus+ abs(_.fy)
+
+    if AftLashingMustWithStand<totalLashingFYPlus:
+        print('No Sliding towards front')
+    else:
+        print('Sliding towards front')
+        flag =1
+        while flag:
+            numberOflashingsAft = numberOflashingsAft+1
+            totalLashingFYPlus = totalLashingFYPlus+ lashings[0].fy
+            if AftLashingMustWithStand<totalLashingFYPlus:
+                print('You need %d more lashings on aft' % numberOflashingsAft)
+                flag = 0
+
+
+    if FrontLashingMustWithStand<totalLashingFYMinus:
+        print('No Sliding towards back')
+    else:
+        print('Sliding towards back')
+        flag =1
+        while flag:
+            numberOflashingsFront = numberOflashingsFront+1
+            totalLashingFYMinus = totalLashingFYMinus+ lashings[0].fy
+            if FrontLashingMustWithStand<totalLashingFYMinus:
+                print('You need %d more lashings on front' % numberOflashingsFront)
+                flag = 0
+
+
+
+
+    #finalforceY = totalLashingY+friction*np.cos(np.deg2rad(forces.slope))
+
 
 
 
