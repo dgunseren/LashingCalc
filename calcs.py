@@ -1,5 +1,11 @@
 
 import numpy as np
+class LashGod:
+    def __init__(self):
+        self.F =0
+        self.A = 0
+        self.R = 0
+        self.L = 0
 
 
 
@@ -71,11 +77,12 @@ def longtidunalSliding(load,lashings,forces):
 
     
 def longtidunalSlidingTest(load,lashings,forces):
+    friction = lashings[0].FrictionCoefficient * load.weight
     AftLashingMustWithStand = forces.xyDict['totalplusY']
     FrontLashingMustWithStand = forces.xyDict['totalminusY']
 
-    totalLashingFYPlus = 0
-    totalLashingFYMinus = 0
+    totalLashingFYPlus = friction*np.cos(np.deg2rad(forces.slope))
+    totalLashingFYMinus = friction*np.cos(np.deg2rad(forces.slope))
     numberOflashingsAft = 0
     numberOflashingsFront = 0
 
@@ -114,7 +121,8 @@ def longtidunalSlidingTest(load,lashings,forces):
 
 
 
-    #finalforceY = totalLashingY+friction*np.cos(np.deg2rad(forces.slope))
+def optimizeCoordinates(lashing):
+    pass
 
 
 

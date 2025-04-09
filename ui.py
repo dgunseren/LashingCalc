@@ -707,6 +707,8 @@ class MainWindow(QMainWindow):
             elif field_name == "friction_coeff":
                 # Common friction coefficients for different materials
                 field.addItems([
+                    "0.8 (Rubber – steel, dry)",
+                    "0.6 (Rubber – steel, wet)",
                     "0.4 (Timber – timber, wet or dry)",
                     "0.3 (Steel – timber or steel – rubber)",
                     "0.2 (Steel – wood)",
