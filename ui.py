@@ -13,6 +13,7 @@ import calcs
 import latex_report
 import sphericalCoords  # Add import for spherical coordinates
 import random
+import lashlist as ll
 from PyQt6.QtCore import QLocale
 from PyQt6.QtGui import QValidator
 
@@ -499,28 +500,30 @@ class SecondPage(QWidget):
             print(load.dimx)
             
             for i in range(ff.Forces.required_lashings['F']):
-                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='F',\
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ll.lashD['breakingStrength'],FrictionCoefficient=ll.lashD['frictionCoefficient'],RelativeSide='F',\
                                groundPosition = np.array([0,0,0]),
                                LoadPosition = np.array([i*load.dimx/ff.Forces.required_lashings['F'],0,load.dimz/2]) )
                 autoList.append(l)
                 
             for i in range(ff.Forces.required_lashings['R']):
-                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='R',\
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ll.lashD['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='R',\
                                groundPosition = np.array([0,0,0]),\
                                LoadPosition = np.array([load.dimx,-1*i*load.dimy/ff.Forces.required_lashings['R'],load.dimz/2]) )  
                 autoList.append(l)
             for i in range(ff.Forces.required_lashings['A']):
-                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='A',\
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ll.lashD['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='A',\
                                groundPosition = np.array([0,0,0]),\
                                LoadPosition=np.array([load.dimx-i*load.dimx/ff.Forces.required_lashings['A'],-1*load.dimy,load.dimz/2]) )  
                 autoList.append(l)
             for i in range(ff.Forces.required_lashings['L']):
-                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='L',\
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ll.lashD['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='L',\
                                groundPosition = np.array([0,0,0]),\
                                LoadPosition=np.array([0,-1*load.dimy+1*i*load.dimy/ff.Forces.required_lashings['L'],load.dimz/2]) )                  
                 print(l.LoadPosition)
                 autoList.append(l)
             self.autolashedList = autoList
+            ll.lashD['lashes'] = autoList
+
 
             # Clear existing position inputs
             for i in reversed(range(self.position_layout.count())):
@@ -723,8 +726,8 @@ class MainWindow(QMainWindow):
         
         # Left column
         left_column = QVBoxLayout()
-        self.add_input_field(left_column, "Length (m- x direction):", "dimx")
-        self.add_input_field(left_column, "Width (m- y direction):", "dimy")
+        self.add_input_field(left_column, "Width (m- x direction):", "dimx")
+        self.add_input_field(left_column, "Length (m- y direction):", "dimy")
         left_column.addStretch()
         
         # Right column
@@ -861,6 +864,8 @@ class MainWindow(QMainWindow):
             lashing_input.alpha.setText(first_lashing.alpha.text())
             lashing_input.beta.setText(first_lashing.beta.text())
             lashing_input.breaking_strength.setText(first_lashing.breaking_strength.text())
+            ll.lashD['frictionCoefficient'] = first_lashing.friction_coeff.currentText()
+            ll.lashD['breakingStrength'] = first_lashing.breaking_strength.text()
             lashing_input.side.setCurrentText(first_lashing.side.currentText())
         
         # Add to layout
@@ -929,7 +934,9 @@ class MainWindow(QMainWindow):
             wind_force = int(self.wind_force.currentText())
             # Extract friction coefficient from the selected text
             friction_text = self.friction_coeff.currentText()
-            friction_coeff = float(friction_text.split()[0])  # Get the first number from the text
+            friction_coeff = float(friction_text.split()[0])
+            ll.lashD['frictionCoefficient'] = friction_coeff
+            # Get the first number from the text
             self.load.fcofl = friction_coeff
             self.load.slope = slope
             
@@ -970,7 +977,7 @@ class MainWindow(QMainWindow):
                         beta = float(widget.beta.text())
                         breaking_strength = float(widget.breaking_strength.text())
                         side = widget.side.currentText()[0]  # Get first letter (F, R, L, A)
-                        
+                        ll.lashD['breakingStrength'] = breaking_strength
                         # Store raw lashing data
                         lashings_data.append({
                             'alpha': alpha,
