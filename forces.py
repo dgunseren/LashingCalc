@@ -27,6 +27,14 @@ class Forces:
         'coefBack':0
     }
     
+    # Global dictionary to hold required lashing numbers for each side
+    required_lashings = {
+        'F': 0,  # Front
+        'R': 0,  # Right
+        'L': 0,  # Left
+        'A': 0   # Aft
+    }
+    
     def __init__(self,Load,slope,Wind):
         self.LoadT = Load 
         self.mass = Load.mass
@@ -56,13 +64,13 @@ class Forces:
         if self.slope>0:
             Forces.valueOftheForces['forward'] = self.mass*Forces.forceDict['breakAccel']+self.wind.forceYdir
         else:
-            Forces.valueOftheForces['forward'] =  self.mass*Forces.forceDict['breakAccel']+self.wind.forceYdir+self.mass*Forces.g*np.sin(np.deg2rad(self.slope))
+            Forces.valueOftheForces['forward'] =  self.mass*Forces.forceDict['breakAccel']+self.wind.forceYdir+abs(self.mass*Forces.g*np.sin(np.deg2rad(self.slope)))
         Forces.xyDict['totalplusY'] = Forces.valueOftheForces['forward']
 
         if self.slope<0:
-            Forces.valueOftheForces['aft'] = self.mass*Forces.forceDict['Accel']-self.mass*Forces.g*np.sin(np.deg2rad(self.slope))+self.wind.forceYdir
+            Forces.valueOftheForces['aft'] = self.mass*Forces.forceDict['Accel']+abs(self.mass*Forces.g*np.sin(np.deg2rad(self.slope)))+self.wind.forceYdir
         else:
-            Forces.valueOftheForces['aft'] = self.mass*Forces.forceDict['Accel']+self.wind.forceYdir+self.mass*Forces.g*np.sin(np.deg2rad(self.slope))
+            Forces.valueOftheForces['aft'] = self.mass*Forces.forceDict['Accel']+self.wind.forceYdir
         Forces.xyDict['totalminusY'] = Forces.valueOftheForces['aft']
 
         

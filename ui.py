@@ -2,7 +2,7 @@ import sys
 from PyQt6.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                            QPushButton, QLabel, QLineEdit, QComboBox, QHBoxLayout,
                            QGroupBox, QScrollArea, QFrame, QMenuBar, QMenu, QStackedWidget,
-                           QMessageBox, QTextEdit, QRadioButton)
+                           QMessageBox, QTextEdit, QRadioButton, QCheckBox)
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QDoubleValidator, QIntValidator, QPixmap, QAction
 import numpy as np
@@ -13,6 +13,31 @@ import calcs
 import latex_report
 import sphericalCoords  # Add import for spherical coordinates
 import random
+from PyQt6.QtCore import QLocale
+from PyQt6.QtGui import QValidator
+
+class DecimalValidator(QValidator):
+    def validate(self, input_str, pos):
+        if not input_str:
+            return (QValidator.State.Acceptable, input_str, pos)
+        
+        # Allow negative sign only at the start
+        if input_str.startswith('-'):
+            input_str = input_str[1:]
+        
+        # Split by decimal point
+        parts = input_str.split('.')
+        
+        # If more than one decimal point, invalid
+        if len(parts) > 2:
+            return (QValidator.State.Invalid, input_str, pos)
+        
+        # Check each part is a valid number
+        for part in parts:
+            if not part.isdigit() and part != '':
+                return (QValidator.State.Invalid, input_str, pos)
+        
+        return (QValidator.State.Acceptable, input_str, pos)
 
 class LashingInput(QFrame):
     def __init__(self, parent=None):
@@ -139,9 +164,9 @@ class LashingPositionInput(QFrame):
             if current and hasattr(current, 'position_values'):
                 # Store the values in the position_values dictionary
                 current.position_values[self.lashing_number] = {
-                    'x': self.x.text() if self.x.text() else "0",
-                    'y': self.y.text() if self.y.text() else "0",
-                    'z': self.z.text() if self.z.text() else "0"
+                    'x': f"{x:.6f}".rstrip('0').rstrip('.') if '.' in f"{x:.6f}" else f"{x:.0f}",
+                    'y': f"{y:.6f}".rstrip('0').rstrip('.') if '.' in f"{y:.6f}" else f"{y:.0f}",
+                    'z': f"{z:.6f}".rstrip('0').rstrip('.') if '.' in f"{z:.6f}" else f"{z:.0f}"
                 }
         except ValueError:
             pass
@@ -179,6 +204,18 @@ class SecondPage(QWidget):
         desc.setFont(QFont('Arial', 14))
         desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.content_layout.addWidget(desc)
+        
+        # Add auto lash checkbox at the top
+        auto_lash_layout = QHBoxLayout()
+        self.auto_lash_checkbox = QCheckBox("Auto Lash")
+        self.auto_lash_checkbox.setFont(QFont('Arial', 12))
+        self.auto_lash_checkbox.stateChanged.connect(self.autolash)
+        auto_lash_layout.addWidget(self.auto_lash_checkbox)
+        auto_lash_layout.addStretch()
+        self.content_layout.addLayout(auto_lash_layout)
+        
+        # Add spacing
+        self.content_layout.addSpacing(20)
         
         # Create group box for lashing positions
         group = QGroupBox("Lashing Positions")
@@ -236,6 +273,7 @@ class SecondPage(QWidget):
         
         # Add spacing between images
         right_layout.addSpacing(20)
+        self.autolashedList = []
         
         # Second image label (dirs.png)
         self.dirs_image_label = QLabel()
@@ -336,6 +374,8 @@ class SecondPage(QWidget):
                     # Extract friction coefficient from the selected text
                     friction_text = self.main_window.friction_coeff.currentText()
                     friction_coeff = float(friction_text.split()[0])  # Get the first number from the text
+                    ls.Lashing.lashDict['frictionCoefficient'] = friction_coeff
+                    ls.Lashing.lashDict['breakingStrength'] = breaking_strength
                     side = widget.side.currentText()[0]  # Get first letter (F, R, L, A)
                     
                     # Create Lashing object
@@ -347,10 +387,17 @@ class SecondPage(QWidget):
                         RelativeSide=side,
                         LoadPosition=widget.loadPosition  # Use the stored position
                     )
+                    
                     lashings.append(lashing)
-                except ValueError:
-                    print('Value error')
+
+
+                except :
+                    print('You did not specify any coordinates for the lashing')
         
+
+        if self.auto_lash_checkbox.isChecked() == True:
+            lashings = self.autolashedList
+
         # Convert forces to spherical coordinates for each lashing
         for lashing in lashings:
             sphericalCoords.convertForceToSpherical(lashing)
@@ -442,6 +489,78 @@ class SecondPage(QWidget):
             msg.setText(f"Error generating report: {str(e)}")
             msg.setIcon(QMessageBox.Icon.Critical)
             msg.exec()
+
+    def autolash(self, state):
+        autoList = []
+        if state == Qt.CheckState.Checked.value:
+            # Auto lash logic will be implemented here
+            print(ff.Forces.required_lashings)
+            load = self.main_window.load
+            print(load.dimx)
+            
+            for i in range(ff.Forces.required_lashings['F']):
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='F',\
+                               groundPosition = np.array([0,0,0]),
+                               LoadPosition = np.array([i*load.dimx/ff.Forces.required_lashings['F'],0,load.dimz/2]) )
+                autoList.append(l)
+                
+            for i in range(ff.Forces.required_lashings['R']):
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='R',\
+                               groundPosition = np.array([0,0,0]),\
+                               LoadPosition = np.array([load.dimx,-1*i*load.dimy/ff.Forces.required_lashings['R'],load.dimz/2]) )  
+                autoList.append(l)
+            for i in range(ff.Forces.required_lashings['A']):
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='A',\
+                               groundPosition = np.array([0,0,0]),\
+                               LoadPosition=np.array([load.dimx-i*load.dimx/ff.Forces.required_lashings['A'],-1*load.dimy,load.dimz/2]) )  
+                autoList.append(l)
+            for i in range(ff.Forces.required_lashings['L']):
+                l = ls.Lashing(alpha=45,beta=45,BreakingStrength=ls.Lashing.lashDict['breakingStrength'],FrictionCoefficient=ls.Lashing.lashDict['frictionCoefficient'],RelativeSide='L',\
+                               groundPosition = np.array([0,0,0]),\
+                               LoadPosition=np.array([0,-1*load.dimy+1*i*load.dimy/ff.Forces.required_lashings['L'],load.dimz/2]) )                  
+                print(l.LoadPosition)
+                autoList.append(l)
+            self.autolashedList = autoList
+
+            # Clear existing position inputs
+            for i in reversed(range(self.position_layout.count())):
+                widget = self.position_layout.itemAt(i).widget()
+                if widget:
+                    widget.deleteLater()
+            
+            # Display autoList objects in the second page
+            lashing_count = 0
+            for lashing in autoList:
+                lashing_count += 1
+                # Create a temporary LashingInput for display purposes
+                temp_widget = LashingInput()
+                temp_widget.alpha.setText("45")
+                temp_widget.beta.setText("45")
+                temp_widget.breaking_strength.setText(str(ls.Lashing.lashDict['breakingStrength']))
+                temp_widget.side.setCurrentText(lashing.RelativeSide)
+                
+                position_input = LashingPositionInput(lashing_count, temp_widget)
+                # Set the position values from the autoList lashing
+                try:
+                    position_input.x.setText(f"{lashing.LoadPosition[0]}")
+                    position_input.y.setText(f"{lashing.LoadPosition[1]}")
+                    position_input.z.setText(f"{lashing.LoadPosition[2]}")
+                except:
+                    print('Error')
+                self.position_layout.addWidget(position_input)
+            
+            # Add stretch at the end
+            self.position_layout.addStretch()
+            
+            # Show success message
+            msg = QMessageBox()
+            msg.setWindowTitle("Auto Lash")
+            msg.setText("Lashing positions have been automatically set")
+            msg.setIcon(QMessageBox.Icon.Information)
+            msg.exec()
+        else:
+            # Reset any auto lash changes
+            self.update_lashing_positions()  # Restore original positions
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -690,8 +809,8 @@ class MainWindow(QMainWindow):
             # When showing additional inputs, update existing forcedict values
             try:
                 # Update existing keys in forcedict with new values
-                ff.Forces.forceDict['breakAccel'] = float(self.brake_acceleration.text()) * 9.81  # Convert to m/s²
-                ff.Forces.forceDict['Accel'] = float(self.acceleration.text()) * 9.81  # Convert to m/s²
+                ff.Forces.forceDict['breakAccel'] = float(self.brake_acceleration.text())   # Convert to m/s²
+                ff.Forces.forceDict['Accel'] = float(self.acceleration.text())  # Convert to m/s²
                 # Calculate cornering acceleration from velocity and turning radius
                 velocity = float(self.velocity.text())
                 velocity = velocity*0.277
@@ -782,8 +901,9 @@ class MainWindow(QMainWindow):
                 ])
         else:
             field = QLineEdit()
+            # No validation, no formatting - allow any input
             if field_name in ["dimx", "dimy", "dimz", "mass", "slope"]:
-                field.setValidator(QDoubleValidator())
+                pass  # No validation or formatting
         
         field.setFont(QFont('Arial', 12))
         field.setMinimumHeight(30)

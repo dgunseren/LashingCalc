@@ -70,7 +70,7 @@ def checktipping(load, lashings):
     else:
         print('Tipping Occurs')    
 
-def optimizeCoordinates(lashing,load):
+def optimizecoordinates(lashing,load):
     pass
     
 

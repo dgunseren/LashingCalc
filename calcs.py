@@ -1,4 +1,4 @@
-
+import forces as ff
 import numpy as np
 class LashGod:
     def __init__(self):
@@ -10,6 +10,10 @@ class LashGod:
 
 
 def transverseSliding(load,lashings,forces):
+    lg = LashGod()
+    lg.R = 0
+    lg.L = 0
+    requiredLashing = 0
 
     xForces = forces.xyDict['totalX']
     totalLashingX = 0
@@ -26,13 +30,19 @@ def transverseSliding(load,lashings,forces):
     else:
         print('Transverse sliding!! Check lashing!')
         flag = 1
-        requiredLashing = 0
+        
         while flag:
             finalforceX = finalforceX+ lashings[0].fx
             requiredLashing = requiredLashing+1
             if xForces<finalforceX:
                 print('You need %d more lashing on right and left side' % requiredLashing)
+                ff.Forces.required_lashings['R'] = requiredLashing
+                ff.Forces.required_lashings['L'] = requiredLashing
                 flag = 0
+                requiredLashing = 0
+
+    #longtidunalSlidingTest(load,lashings,forces,lg)
+
 
 
 
@@ -76,7 +86,8 @@ def longtidunalSliding(load,lashings,forces):
                 '''
 
     
-def longtidunalSlidingTest(load,lashings,forces):
+def longtidunalSlidingTest(load,lashings,forces,lashGod = None):
+
     friction = lashings[0].FrictionCoefficient * load.weight
     AftLashingMustWithStand = forces.xyDict['totalplusY']
     FrontLashingMustWithStand = forces.xyDict['totalminusY']
@@ -103,7 +114,9 @@ def longtidunalSlidingTest(load,lashings,forces):
             totalLashingFYPlus = totalLashingFYPlus+ lashings[0].fy
             if AftLashingMustWithStand<totalLashingFYPlus:
                 print('You need %d more lashings on aft' % numberOflashingsAft)
+                ff.Forces.required_lashings['A'] = numberOflashingsAft
                 flag = 0
+                requiredLashing = 0
 
 
     if FrontLashingMustWithStand<totalLashingFYMinus:
@@ -116,8 +129,9 @@ def longtidunalSlidingTest(load,lashings,forces):
             totalLashingFYMinus = totalLashingFYMinus+ lashings[0].fy
             if FrontLashingMustWithStand<totalLashingFYMinus:
                 print('You need %d more lashings on front' % numberOflashingsFront)
+                ff.Forces.required_lashings['F'] = numberOflashingsFront
                 flag = 0
-
+                requiredLashing = 0
 
 
 

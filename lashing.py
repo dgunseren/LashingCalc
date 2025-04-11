@@ -1,7 +1,11 @@
 import numpy as np
 
 class Lashing:
-    def __init__(self,alpha,beta,BreakingStrength,FrictionCoefficient,RelativeSide,groundPosition = np.array([0,0,0]),LoadPosition = np.array([0,0,0]) ):
+    lashDict = {
+        'frictionCoefficient':0,
+        'breakingStrength':0,
+    }
+    def __init__(self,alpha,beta,BreakingStrength,FrictionCoefficient,RelativeSide,groundPosition=[0,0,0],LoadPosition=[0,0,0] ):
         self.alpha = alpha
         self.beta = beta
         self.BreakingStrength = BreakingStrength
