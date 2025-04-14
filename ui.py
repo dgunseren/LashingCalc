@@ -284,7 +284,7 @@ class SecondPage(QWidget):
         right_layout.addWidget(self.dirs_image_label)
         
         # Add second image description
-        dirs_image_desc = QLabel("Direction Reference Diagram")
+        dirs_image_desc = QLabel("")
         dirs_image_desc.setFont(QFont('Arial', 14))
         dirs_image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         right_layout.addWidget(dirs_image_desc)
@@ -873,7 +873,6 @@ class MainWindow(QMainWindow):
             lashing_input.alpha.setText(first_lashing.alpha.text())
             lashing_input.beta.setText(first_lashing.beta.text())
             lashing_input.breaking_strength.setText(first_lashing.breaking_strength.text())
-            ll.lashD['frictionCoefficient'] = first_lashing.friction_coeff.currentText()
             ll.lashD['breakingStrength'] = first_lashing.breaking_strength.text()
             lashing_input.side.setCurrentText(first_lashing.side.currentText())
         
@@ -1005,6 +1004,7 @@ class MainWindow(QMainWindow):
                             FrictionCoefficient=friction_coeff,
                             RelativeSide=side
                         )
+                        ll.lashD['frictionCoefficient'] = friction_coeff
                         lashings.append(lashing)
                         print(lashing.fx,lashing.fy)
                     except ValueError as e:
