@@ -591,9 +591,10 @@ class MainWindow(QMainWindow):
         # Create menu bar
         self.create_menu_bar()
         
-        # Load both images
+        # Load all images
         self.load_image("pics/lashingPic.png")
         self.load_dirs_image("pics/dirs.png")
+        self.load_third_image("pics/accels.png")  # Replace with your image path
     
     def create_menu_bar(self):
         menubar = self.menuBar()
@@ -676,35 +677,43 @@ class MainWindow(QMainWindow):
         # Right side - Image display
         right_widget = QWidget()
         right_layout = QVBoxLayout(right_widget)
+        right_layout.setSpacing(20)  # Set consistent spacing between all items
         
-        # First image label (lashingPic.png)
+        # First image and label
         self.image_label = QLabel()
         self.image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.image_label.setMinimumSize(350, 350)
         self.image_label.setStyleSheet("border: 1px solid black;")
         right_layout.addWidget(self.image_label)
         
-        # Add first image description
         image_desc = QLabel("Lashing Configuration Diagram")
         image_desc.setFont(QFont('Arial', 14))
         image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         right_layout.addWidget(image_desc)
         
-        # Add spacing between images
-        right_layout.addSpacing(20)
-        
-        # Second image label (dirs.png)
+        # Second image and label
         self.dirs_image_label = QLabel()
         self.dirs_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.dirs_image_label.setMinimumSize(350, 350)
         self.dirs_image_label.setStyleSheet("border: 1px solid black;")
         right_layout.addWidget(self.dirs_image_label)
         
-        # Add second image description
         dirs_image_desc = QLabel("Direction Reference Diagram")
         dirs_image_desc.setFont(QFont('Arial', 14))
         dirs_image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
         right_layout.addWidget(dirs_image_desc)
+        
+        # Third image and label
+        self.third_image_label = QLabel()
+        self.third_image_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.third_image_label.setMinimumSize(350, 350)
+        self.third_image_label.setStyleSheet("border: 1px solid black;")
+        right_layout.addWidget(self.third_image_label)
+        
+        third_image_desc = QLabel("Additional Reference Diagram")
+        third_image_desc.setFont(QFont('Arial', 14))
+        third_image_desc.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        right_layout.addWidget(third_image_desc)
         
         # Add stretch to push content to top
         right_layout.addStretch()
@@ -1085,6 +1094,21 @@ class MainWindow(QMainWindow):
                 self.dirs_image_label.setText("Image not found")
         except Exception as e:
             self.dirs_image_label.setText(f"Error loading image: {str(e)}")
+
+    def load_third_image(self, image_path):
+        try:
+            pixmap = QPixmap(image_path)
+            if not pixmap.isNull():
+                scaled_pixmap = pixmap.scaled(
+                    350, 350,
+                    Qt.AspectRatioMode.KeepAspectRatio,
+                    Qt.TransformationMode.SmoothTransformation
+                )
+                self.third_image_label.setPixmap(scaled_pixmap)
+            else:
+                self.third_image_label.setText("Image not found")
+        except Exception as e:
+            self.third_image_label.setText(f"Error loading image: {str(e)}")
 
     def test_mode(self):
         # Generate random load dimensions and mass
