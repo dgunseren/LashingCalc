@@ -1,5 +1,6 @@
 import forces as ff
 import numpy as np
+import lashlist as ll
 class LashGod:
     def __init__(self):
         self.F =0
@@ -40,6 +41,11 @@ def transverseSliding(load,lashings,forces):
                 ff.Forces.required_lashings['L'] = requiredLashing
                 flag = 0
                 requiredLashing = 0
+    ll.resultantForces['LashingForceTransverse'] = finalforceX
+    ll.resultantForces['Transverse'] = xForces
+    ll.resultantForces['SafeTransverse'] = finalforceX/xForces
+    print('Transverse Safety Factor:',ll.resultantForces['SafeTransverse'])
+    
 
     #longtidunalSlidingTest(load,lashings,forces,lg)
 
@@ -92,10 +98,11 @@ def longtidunalSlidingTest(load,lashings,forces,lashGod = None):
     AftLashingMustWithStand = forces.xyDict['totalplusY']
     FrontLashingMustWithStand = forces.xyDict['totalminusY']
 
-    totalLashingFYPlus = friction*np.cos(np.deg2rad(forces.slope))
-    totalLashingFYMinus = friction*np.cos(np.deg2rad(forces.slope))
+    totalLashingFYPlus =  load.weight*lashings[0].FrictionCoefficient*np.cos(np.deg2rad(forces.slope))
+    totalLashingFYMinus = load.weight*lashings[0].FrictionCoefficient*np.cos(np.deg2rad(forces.slope))
     numberOflashingsAft = 0
     numberOflashingsFront = 0
+    load.longitudinalSliding = forces.xyDict['totalplusY']
 
     for _ in lashings:
         if _.RelativeSide == 'F':
@@ -132,7 +139,10 @@ def longtidunalSlidingTest(load,lashings,forces,lashGod = None):
                 ff.Forces.required_lashings['F'] = numberOflashingsFront
                 flag = 0
                 requiredLashing = 0
-
+    ll.resultantForces['Longitudinal'] = max(AftLashingMustWithStand,FrontLashingMustWithStand)
+    ll.resultantForces['LashingForceLongitudinal'] = max(totalLashingFYMinus,totalLashingFYPlus)
+    ll.resultantForces['SafeLongitudinal'] = max(totalLashingFYMinus,totalLashingFYPlus)/max(AftLashingMustWithStand,FrontLashingMustWithStand)
+    print('Longtitudunal Safety Factor:',ll.resultantForces['SafeLongitudinal'])
 
 
 def optimizeCoordinates(lashing):

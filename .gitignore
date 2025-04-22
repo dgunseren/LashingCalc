@@ -1,6 +1,10 @@
  pics/
  venv/
- __pycache__
- *log
- *aux
- *pdf
+ __pycache__/
+ build/
+ dist/
+ pics/
+ 
+ *.log
+ *.aux
+ *.pdf

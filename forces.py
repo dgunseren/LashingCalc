@@ -95,7 +95,7 @@ class Forces:
 
 class Wind:
     beaufort_max_kmh = {
-    0: 1,
+    0: 0,
     1: 5,
     2: 11,
     3: 19,
